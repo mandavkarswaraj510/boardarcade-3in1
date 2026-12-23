@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BoardArcade 3-in-1</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100vh;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .screen { display: none; flex-direction: column; gap: 14px; flex: 1; }
+    .screen.active { display: flex; }
+
+    /* Splash */
+    #splash {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      background: radial-gradient(circle at top, #1d4ed8 0%, var(--bg) 65%);
+      border-radius: var(--radius);
+    }
+    .logo-badge {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 20px 28px;
+      border-radius: 24px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+    }
+    .muted { color: var(--muted); font-size: 14px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+    h1, h2, h3 { margin: 0; }
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #0b1120;
+      background: var(--accent);
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button.secondary { background: var(--card-2); color: var(--text); border: 1px solid rgba(255,255,255,0.12); }
+    button.success { background: var(--accent-2); color: #052e16; }
+    button.warn { background: var(--warn); color: #271700; }
+    button.danger { background: var(--danger); color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    /* XOX */
+    .xox-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      aspect-ratio: 1;
+    }
+    .xox-cell {
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 42px;
+      font-weight: 800;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 92px;
+    }
+
+    /* Snake & Ladder */
+    .snl-board {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      overflow: hidden;
+      aspect-ratio: 1;
+    }
+    .snl-cell {
+      position: relative;
+      border: 0.5px solid rgba(255,255,255,0.08);
+      font-size: 10px;
+      padding: 2px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #172236;
+    }
+    .snl-cell.alt { background: #1e2d47; }
+    .snl-cell.snake { outline: 1px solid rgba(239,68,68,0.65); }
+    .snl-cell.ladder { outline: 1px solid rgba(34,197,94,0.65); }
+    .tokens { display: flex; flex-wrap: wrap; gap: 2px; }
+    .tok {
+      width: 11px; height: 11px; border-radius: 50%;
+      border: 1px solid #fff;
+    }
+
+    /* Ludo */
+    .ludo-track {
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      gap: 3px;
+      background: #0b1220;
+      padding: 8px;
+      border-radius: 12px;
+    }
+    .ludo-cell {
+      aspect-ratio: 1;
+      border-radius: 4px;
+      background: var(--card-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      position: relative;
+    }
+    .ludo-cell.safe { border: 1px solid var(--warn); }
+    .p-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      border: 1px solid #fff;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 1. SPLASH (2-3 sec) -->
+  <section id="splash" class="screen active">
+    <div class="logo-badge">BoardArcade 3-in-1</div>
+    <p class="muted" style="margin-top:12px;">XOX • Snake & Ladder • Ludo</p>
+  </section>
+
+  <!-- 2. FIRST-TIME LOGIN -->
+  <section id="login" class="screen">
+    <div class="card">
+      <h2>Welcome</h2>
+      <p class="muted">First-time setup. Your profile is saved locally on this device.</p>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+        <input id="loginName" placeholder="Enter your player name" maxlength="20" />
+        <input id="loginPin" placeholder="Optional 4-digit PIN / Passcode" maxlength="8" />
+        <button class="success" onclick="completeLogin()">Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. HOME HUB -->
+  <section id="home" class="screen">
+    <div class="card between">
+      <div>
+        <div class="muted">Player</div>
+        <h2 id="homePlayerName">Player</h2>
+      </div>
+      <span class="pill">Offline APK</span>
+    </div>
+    <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+      <button class="success" style="padding:18px; font-size:18px;" onclick="showScreen('selector')">Play</button>
+      <button class="secondary" style="padding:16px; font-size:17px;" onclick="showScreen('settings')">Settings</button>
+    </div>
+  </section>
+
+  <!-- 4. SETTINGS -->
+  <section id="settings" class="screen">
+    <div class="card">
+      <div class="between" style="margin-bottom:10px;">
+        <h2>Settings</h2>
+        <button class="secondary" onclick="showScreen('home')">Back</button>
+      </div>
+      <div class="toggle-row">
+        <span>Sound Effects</span>
+        <input type="checkbox" id="optSound" style="width:auto;" onchange="saveSettings()" />
+      </div>
+      <div class="toggle-row">
+        <span>Vibration</span>
+        <input type="checkbox" id="optVib" style="width:auto;" onchange="saveSettings()" />
+      </div>
+      <div style="margin-top:12px; display:flex; flex-direction:column; gap:10px;">
+        <input id="editPlayerName" placeholder="Update player name" />
+        <button onclick="updateProfileName()">Save Name</button>
+        <button class="danger" onclick="resetAccount()">Reset Login / Logout</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. GAME SELECTOR -->
+  <section id="selector" class="screen">
+    <div class="card between">
+      <h2>Choose a Game</h2>
+      <button class="secondary" onclick="showScreen('home')">Home</button>
+    </div>
+    <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+      <button onclick="openXoxSetup()">XOX (2 Players Offline)</button>
+      <button onclick="openSnlSetup()">Snake & Ladder (Max 4 / Custom Board)</button>
+      <button onclick="openLudoSetup()">Ludo (Max 4 / 1P vs 3 Bots)</button>
+    </div>
+  </section>
+
+  <!-- 6. XOX -->
+  <section id="xoxScreen" class="screen">
+    <div class="card between">
+      <div>
+        <h3>XOX</h3>
+        <div class="muted" id="xoxTurnLabel">Player 1 (X) turn</div>
+      </div>
+      <button class="secondary" onclick="showScreen('selector')">Games</button>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:10px;">
+        <input id="xoxP1" value="Player 1" style="flex:1;" />
+        <input id="xoxP2" value="Player 2" style="flex:1;" />
+      </div>
+      <div class="xox-grid" id="xoxBoard"></div>
+    </div>
+  </section>
+
+  <!-- 7. SNAKE & LADDER -->
+  <section id="snlScreen" class="screen">
+    <div class="card between">
+      <div>
+        <h3>Snake & Ladder</h3>
+        <div class="muted" id="snlStatus">Configure & start</div>
+      </div>
+      <button class="secondary" onclick="showScreen('selector')">Games</button>
+    </div>
+
+    <div class="card" id="snlSetup">
+      <div class="row">
+        <label style="flex:1;">
+          <span class="muted">Players (1-4)</span>
+          <select id="snlPlayers">
+            <option value="2">2 Players</option>
+            <option value="3">3 Players</option>
+            <option value="4">4 Players</option>
+            <option value="1">1 Player (vs Computer)</option>
+          </select>
+        </label>
+        <label style="flex:1;">
+          <span class="muted">Mode</span>
+          <select id="snlBot">
+            <option value="false">Offline Pass & Play</option>
+            <option value="true">Include Computer Bot</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-top:10px;">
+        <span class="muted">Custom Snakes & Ladders (format: <code>start-end</code>, comma separated)</span>
+        <input id="snlCustomLinks" value="16-6,47-26,49-11,56-53,62-19,64-60,87-24,93-73,95-75,98-78,4-14,9-31,21-42,28-84,36-44,51-67,71-91,80-100" />
+      </div>
+      <button class="success" style="margin-top:10px; width:100%;" onclick="startSnlGame()">Start Match</button>
+    </div>
+
+    <div class="card" id="snlPlayArea" style="display:none;">
+      <div class="between" style="margin-bottom:8px;">
+        <span id="snlDiceOut" class="pill">Dice: -</span>
+        <button class="success" id="snlRollBtn" onclick="rollSnlDice()">Roll Dice</button>
+      </div>
+      <div class="snl-board" id="snlBoard"></div>
+    </div>
+  </section>
+
+  <!-- 8. LUDO -->
+  <section id="ludoScreen" class="screen">
+    <div class="card between">
+      <div>
+        <h3>Ludo</h3>
+        <div class="muted" id="ludoStatus">Offline up to 4 players</div>
+      </div>
+      <button class="secondary" onclick="showScreen('selector')">Games</button>
+    </div>
+
+    <div class="card" id="ludoSetup">
+      <label>
+        <span class="muted">Match Preset</span>
+        <select id="ludoPreset">
+          <option value="1bot">1 Player vs 3 Computers</option>
+          <option value="2p2bot">2 Players + 2 Computers</option>
+          <option value="4p">4 Players Offline</option>
+        </select>
+      </label>
+      <button class="success" style="margin-top:10px; width:100%;" onclick="startLudoGame()">Start Ludo</button>
+    </div>
+
+    <div class="card" id="ludoPlayArea" style="display:none;">
+      <div class="between" style="margin-bottom:10px;">
+        <span id="ludoDiceBadge" class="pill">Dice: -</span>
+        <button class="success" id="ludoRollBtn" onclick="rollLudoDice()">Roll Dice</button>
+      </div>
+      <div id="ludoTokensSummary" class="row" style="margin-bottom:10px;"></div>
+      <div class="ludo-track" id="ludoTrack"></div>
+      <p class="muted" style="margin-top:8px;">Race 2 tokens each around the 52-step track to finish. Roll 6 to enter. Tap a movable token to advance.</p>
+    </div>
+  </section>
+
+  <!-- 9. RESULT SCREEN -->
+  <section id="resultScreen" class="screen">
+    <div class="card" style="text-align:center; padding:28px 18px;">
+      <div class="muted">Match Complete</div>
+      <h1 id="resultTitle" style="margin-top:8px;">Winner!</h1>
+      <p id="resultDetails" class="muted" style="margin-top:8px;"></p>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:20px;">
+        <button class="success" onclick="restartCurrentGame()">Restart Game</button>
+        <button class="secondary" onclick="showScreen('selector')">Back to Games</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  const COLORS = ['#ef4444', '#22c55e', '#38bdf8', '#f59e0b'];
+  const STORAGE_KEY = 'boardarcade_profile_v1';
+  const SETTINGS_KEY = 'boardarcade_settings_v1';
+
+  let state = {
+    lastGame: null,
+    xox: { board: Array(9).fill(''), turn: 'X', over: false },
+    snl: { players: [], turn: 0, links: {}, lastDice: null, over: false },
+    ludo: { players: [], turn: 0, dice: null, rolled: false, over: false }
+  };
+
+  function beep(freq = 520, duration = 0.08) {
+    const s = getSettings();
+    if (!s.sound) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.frequency.value = freq;
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    } catch (_) {}
+    if (s.vib && navigator.vibrate) navigator.vibrate(25);
+  }
+
+  function getProfile() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { return null; }
+  }
+
+  function getSettings() {
+    try { return Object.assign({ sound: true, vib: true }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); }
+    catch { return { sound: true, vib: true }; }
+  }
+
+  function saveSettings() {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      sound: document.getElementById('optSound').checked,
+      vib: document.getElementById('optVib').checked
+    }));
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (id === 'home') {
+      const p = getProfile();
+      document.getElementById('homePlayerName').textContent = p?.name || 'Player';
+    }
+    if (id === 'settings') {
+      const s = getSettings();
+      const p = getProfile();
+      document.getElementById('optSound').checked = s.sound;
+      document.getElementById('optVib').checked = s.vib;
+      document.getElementById('editPlayerName').value = p?.name || '';
+    }
+  }
+
+  function completeLogin() {
+    const name = (document.getElementById('loginName').value || '').trim() || 'Player 1';
+    const pin = (document.getElementById('loginPin').value || '').trim();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, pin }));
+    beep(660, 0.12);
+    showScreen('home');
+  }
+
+  function updateProfileName() {
+    const p = getProfile() || {};
+    const name = (document.getElementById('editPlayerName').value || '').trim() || 'Player 1';
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...p, name }));
+    beep(600, 0.08);
+    showScreen('home');
+  }
+
+  function resetAccount() {
+    localStorage.removeItem(STORAGE_KEY);
+    showScreen('login');
+  }
+
+  function showResult(title, details) {
+    document.getElementById('resultTitle').textContent = title;
+    document.getElementById('resultDetails').textContent = details;
+    beep(880, 0.22);
+    showScreen('resultScreen');
+  }
+
+  function restartCurrentGame() {
+    if (state.lastGame === 'xox') openXoxSetup();
+    else if (state.lastGame === 'snl') startSnlGame();
+    else if (state.lastGame === 'ludo') startLudoGame();
+    else showScreen('selector');
+  }
+
+  /* ================= XOX (2P OFFLINE) ================= */
+  function openXoxSetup() {
+    state.lastGame = 'xox';
+    state.xox = { board: Array(9).fill(''), turn: 'X', over: false };
+    renderXox();
+    showScreen('xoxScreen');
+  }
+
+  function renderXox() {
+    const p1 = document.getElementById('xoxP1').value || 'Player 1';
+    const p2 = document.getElementById('xoxP2').value || 'Player 2';
+    document.getElementById('xoxTurnLabel').textContent =
+      `${state.xox.turn === 'X' ? p1 : p2} (${state.xox.turn}) turn`;
+    const grid = document.getElementById('xoxBoard');
+    grid.innerHTML = '';
+    state.xox.board.forEach((val, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'xox-cell';
+      btn.textContent = val;
+      btn.onclick = () => playXox(idx);
+      grid.appendChild(btn);
+    });
+  }
+
+  function playXox(idx) {
+    if (state.xox.over || state.xox.board[idx]) return;
+    state.xox.board[idx] = state.xox.turn;
+    beep(480, 0.06);
+    const wins = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+    const p1 = document.getElementById('xoxP1').value || 'Player 1';
+    const p2 = document.getElementById('xoxP2').value || 'Player 2';
+    for (const [a,b,c] of wins) {
+      if (state.xox.board[a] && state.xox.board[a] === state.xox.board[b] && state.xox.board[a] === state.xox.board[c]) {
+        state.xox.over = true;
+        renderXox();
+        const winner = state.xox.board[a] === 'X' ? p1 : p2;
+        return showResult(`${winner} Wins!`, `XOX • Offline 2-Player Match`);
+      }
+    }
+    if (state.xox.board.every(Boolean)) {
+      state.xox.over = true;
+      renderXox();
+      return showResult('Draw Match!', `XOX • Both players tied`);
+    }
+    state.xox.turn = state.xox.turn === 'X' ? 'O' : 'X';
+    renderXox();
+  }
+
+  /* ================= SNAKE & LADDER ================= */
+  function openSnlSetup() {
+    state.lastGame = 'snl';
+    document.getElementById('snlSetup').style.display = 'block';
+    document.getElementById('snlPlayArea').style.display = 'none';
+    document.getElementById('snlStatus').textContent = 'Arrange snakes & ladders, then start';
+    showScreen('snlScreen');
+  }
+
+  function parseSnlLinks(raw) {
+    const links = {};
+    raw.split(',').map(s => s.trim()).forEach(pair => {
+      const [a, b] = pair.split('-').map(Number);
+      if (a >= 1 && a <= 100 && b >= 1 && b <= 100 && a !== b) links[a] = b;
+    });
+    return links;
+  }
+
+  function startSnlGame() {
+    state.lastGame = 'snl';
+    const count = Number(document.getElementById('snlPlayers').value);
+    const includeBot = document.getElementById('snlBot').value === 'true';
+    const profileName = getProfile()?.name || 'Player 1';
+    const players = [];
+    for (let i = 0; i < count; i++) {
+      const isBot = (count === 1 && i === 0) ? false : (includeBot && i === count - 1);
+      players.push({ name: isBot ? 'Computer' : (i === 0 ? profileName : `Player ${i+1}`), pos: 1, bot: isBot, color: COLORS[i % 4] });
+    }
+    if (count === 1) players.push({ name: 'Computer', pos: 1, bot: true, color: COLORS[1] });
+    state.snl = {
+      players,
+      turn: 0,
+      links: parseSnlLinks(document.getElementById('snlCustomLinks').value),
+      lastDice: null,
+      over: false
+    };
+    document.getElementById('snlSetup').style.display = 'none';
+    document.getElementById('snlPlayArea').style.display = 'block';
+    renderSnl();
+    showScreen('snlScreen');
+  }
+
+  function renderSnl() {
+    const board = document.getElementById('snlBoard');
+    board.innerHTML = '';
+    const { players, turn, links, lastDice } = state.snl;
+    document.getElementById('snlStatus').textContent = `Turn: ${players[turn].name}`;
+    document.getElementById('snlDiceOut').textContent = `Dice: ${lastDice ?? '-'}`;
+    document.getElementById('snlRollBtn').disabled = players[turn].bot;
+
+    for (let row = 9; row >= 0; row--) {
+      for (let col = 0; col < 10; col++) {
+        const num = row % 2 === 0 ? row * 10 + col + 1 : row * 10 + (10 - col);
+        const cell = document.createElement('div');
+        cell.className = 'snl-cell' + ((row + col) % 2 ? ' alt' : '');
+        const target = links[num];
+        if (target) cell.c
